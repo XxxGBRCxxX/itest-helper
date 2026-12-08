@@ -111,17 +111,20 @@ docs/screenshots/        界面截图
 
 ## 参考项目
 
-- [YDHusky/itest](https://github.com/YDHusky/itest)
+- [YDHusky/itest](https://github.com/YDHusky/itest) — 新版算法参照的原始项目
+- [DeepSeek 开放平台默认 Base URL](https://api.deepseek.com/v1)
+- [Microsoft Edge WebDriver 下载](https://msedgedriver.microsoft.com/)
+- [Pollsp/itest_ChongChong](https://github.com/Pollsp/itest_ChongChong) — iTEST 提交报文与题库结构参考
+- [1752370874-blip/itest-english-assistant](https://github.com/1752370874-blip/itest-english-assistant) — iTEST 英语题型处理思路参考
+- [senzhk/ADBKeyBoard](https://github.com/senzhk/ADBKeyBoard) — 通过 adb 广播向输入框注入文本的思路参考
 
 最初的试卷结构、登录流程与题型判定是在该项目的思路上跑通的，之后按实机流量重写了驱动层与作答流程。感谢原作者。
 
 ## 引用的资源与接口
 
-- iTEST 云平台接口：sso.unipus.cn 统一认证与 itestcloud.unipus.cn 的 exam/list、mock 列表
-- Vosk 英文小模型（约 68MB，随包分发）与 FFmpeg（音频转 wav）
-- faster-whisper 作为 Vosk 之外的优先转写后端
-- Microsoft Edge WebDriver（大版本必须与本机 Edge 一致，否则 session not created）
-- 上游参考项目 https://github.com/YDHusky/itest，gui 与 studio 均在其流程上重写
+- [object Object]
+- [object Object]
+- [object Object]
 
 ## 关于 Vibe Coding
 
