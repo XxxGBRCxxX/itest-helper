@@ -1,0 +1,8 @@
+username: demo
+password: x
+ai:
+  base_url: https://api.moonshot.cn/v1
+  model: kimi-k2.5
+  apikey: k
+driver_type: edge
+sleep_time: 10

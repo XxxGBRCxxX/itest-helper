@@ -1,0 +1,148 @@
+# iTEST Studio 2.0
+
+> iTEST 云平台的自动作答工作台 —— .NET 8 + WPF 重写版，Python 引擎在后台跑。
+
+![platform](https://img.shields.io/badge/platform-Windows-0ea5e9) ![stack](https://img.shields.io/badge/.NET-8-512bd4) ![stack](https://img.shields.io/badge/WPF-Yes-68217a) ![stack](https://img.shields.io/badge/Python-backend-f59e0b)
+
+![iTEST Studio 主界面](docs/screenshots/01.png)
+
+## 这版是什么
+
+前几版是纯 Python + Tkinter 的单文件脚本，能干完活但界面粗糙、配置散落、跑起来一个黑框。这一版把**界面整个换成 .NET 8 + WPF**：左栏账号与模型配置，右栏试卷列表，底部一条操作带，最下面是实时日志 —— 全部在同一个窗口里，配置落 `config.yml`，API Key 用 Windows DPAPI 加密后存本机，不落明文。
+
+底下的抓卷、答题、听力转写仍然是 Python 在跑（`backend/`），WPF 进程通过 `Services/AgentBridge.cs` 起一个 python 子进程、走 stdio 交换 JSON。**为什么不全部用 C# 重写**：转写要用 Vosk / faster-whisper 与 FFmpeg，这些在 Python 侧现成可用，重写一遍是纯浪费；界面才是真正需要重做的那部分。
+
+## 架构
+
+| 层 | 位置 | 做什么 |
+|---|---|---|
+| 界面 | `App.xaml` `MainWindow.xaml` `Services/*.cs` | 配置、试卷列表、进度、日志、DPAPI 加密 |
+| 引擎 | `backend/*.py` | Selenium 驱动 Edge/Chrome 登录、分页抓卷、逐题作答、听力转写 |
+| 驱动 | `edgedriver.exe`（自行下载） | 大版本必须与本机 Edge 一致 |
+| 旧版 | `legacy/python-gui` `legacy/python-src` | 早期 Tkinter 版与更早的命令行版，留作对照 |
+
+## 完整功能
+
+### 1. 登录与读卷
+
+走统一认证填账号密码登录，再分页拉取试卷列表，区分模拟练习与正式考试，需要考试码的当场弹框问六位码。
+
+### 2. 听力整段转写
+
+页面内注入 MediaRecorder 录完整段音频，faster-whisper 优先、Vosk 保底，一次转写供整道大题复用。
+
+### 3. 模型只出答案
+
+页面探针先收题号、题型与选项文本，大模型只回题号到答案的映射，CSS 选择器一律由程序生成。
+
+### 4. 九类题型覆盖
+
+单选、多选、填空、阅读简答、翻译、作文、完形、改错与十五选十各有专门写法，多选靠点 label 绕开受控组件。
+
+### 5. 逐页核对与补答
+
+每页填完按答题卡强制核对，缺题跳回补齐，最多四轮；仍有缺口就写诊断文件并停下，不硬提交。
+
+### 6. 本地答案缓存
+
+同一页文本哈希加题号命中本地缓存文件，重复试卷不再重复调用模型，既省额度也省等待时间。
+
+### 7. 双前端共用后端
+
+Tkinter 轻量版与深色 WPF 版 Studio 共用同一套 Python 后端，界面与浏览器操作走标准输入输出的 JSON 行协议。
+
+### 8. 密钥本机加密
+
+API Key 用 Windows DPAPI 加密后存到用户目录，配置文件里不留明文，换机即失效。
+
+### 9. 界面与配置
+
+账号、浏览器（Edge / Chrome / 无头）、模型接口与 Key、是否自动交卷都在一个窗口里改，改完即存；API Key 用 DPAPI 按当前 Windows 账户加密，换账户读不出来。
+
+## 截图
+
+| 主界面 | 运行日志 |
+|---|---|
+| ![主界面](docs/screenshots/01.png) | ![日志](docs/screenshots/02.png) |
+
+第二张是点「刷新列表」之后的真实状态：底部日志打出「刷新列表失败：还没登录」，状态栏同步变成「刷新列表失败」。**失败就说失败**，不糊一个假的成功提示。
+
+## 运行
+
+**1. 装依赖**
+
+```
+# .NET 8 SDK + Python 3.10+
+cd backend && pip install -r requirements.txt
+```
+
+**2. 准备驱动**
+
+从 [Microsoft Edge WebDriver](https://developer.microsoft.com/microsoft-edge/tools/webdriver/) 下载与本机 Edge 大版本一致的 `msedgedriver.exe`，改名 `edgedriver.exe` 放到仓库根。
+
+**3. 构建并启动**
+
+```
+dotnet build ItestStudio.csproj -c Release
+bin\Release\net8.0-windows\ItestStudio.exe
+```
+
+**4. 首次配置**
+
+填学号 / 密码、选浏览器、填 OpenAI 兼容接口（默认 `https://api.deepseek.com/v1` + `deepseek-chat`）与 API Key，点「登录」。
+
+## 目录结构
+
+```
+App.xaml(.cs)          应用入口与主题
+MainWindow.xaml(.cs)   主窗口
+Services/AgentBridge.cs  WPF ↔ Python 子进程的 stdio 协议
+Services/AppConfig.cs    config.yml 读写
+Services/SecureKey.cs    DPAPI 加解密
+Themes/Modern.xaml       深色主题
+backend/                 Python 引擎（agent / ai / audio / core / dom / selen）
+legacy/python-gui/       早期 Tkinter 版
+docs/screenshots/        界面截图
+```
+
+## 与 Python 版的关系
+
+`legacy/` 里是旧版，能跑但不再维护：`python-gui` 是 Tkinter 单窗口版，`python-src` 是最早的命令行版（衍生自下面的参考项目）。新版在功能上覆盖旧版的全部能力，区别在界面、配置持久化与日志可读性。
+
+## 参考项目
+
+- [YDHusky/itest](https://github.com/YDHusky/itest)
+
+最初的试卷结构、登录流程与题型判定是在该项目的思路上跑通的，之后按实机流量重写了驱动层与作答流程。感谢原作者。
+
+## 引用的资源与接口
+
+- iTEST 云平台接口：sso.unipus.cn 统一认证与 itestcloud.unipus.cn 的 exam/list、mock 列表
+- Vosk 英文小模型（约 68MB，随包分发）与 FFmpeg（音频转 wav）
+- faster-whisper 作为 Vosk 之外的优先转写后端
+- Microsoft Edge WebDriver（大版本必须与本机 Edge 一致，否则 session not created）
+- 上游参考项目 https://github.com/YDHusky/itest，gui 与 studio 均在其流程上重写
+
+## 关于 Vibe Coding
+
+典型的 Vibe Coding 迭代产物：先把上游脚本在本机跑通，再让模型按真实报错一条条加兜底，答题卡核对、答案缓存、日志剥 ANSI 都是踩坑后补的。
+
+> 开发方式是 Vibe Coding：人定流程与验收标准、盯着真实报错改，AI 承担具体代码与排查。这一版从 Tkinter 迁到 WPF 的过程中，界面骨架、DPAPI 封装、stdio 协议都是让模型先写、人再按实机行为一条条纠。
+
+## 现状与已知不足
+
+GUI 与 Studio 2.0 都能从登录跑到交卷，题型覆盖九类；不足是不支持口语录音、附件上传与拖拽匹配，听力识别率一般，且仓库内没有可引用截图。
+
+这一版（Studio 2.0）已能登录、读卷与作答；**截图取自真机运行**，图中日志为本机实录。
+
+## 交流
+
+QQ 群：**1131347924**
+
+<img src="assets/qq-group.png" width="240" alt="QQ 群二维码">
+
+## 声明
+
+- 本项目为个人学习与自用工具，代码仅供交流参考，请自行评估在你所在环境中的合规性。
+- 仓库内不含任何真实账号、密码、API Key 或题库数据；`config.yml` 由程序在运行时写在本机，首次启动时字段为空。
+- iTEST 云平台、Unipus 及相关商标归各自所有者，本项目与其无任何关联。

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ItestStudio</AssemblyName>
+    <RootNamespace>ItestStudio</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Version>2.0.0</Version>
+    <Product>iTEST Studio</Product>
+    <AssemblyTitle>iTEST Studio</AssemblyTitle>
+    <StartupObject>ItestStudio.App</StartupObject>
+    <SatelliteResourceLanguages>zh-Hans;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Themes\Modern.xaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="backend\**\*.py" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="backend\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="backend\requirements.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="lib\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="model\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="edgedriver.exe" CopyToOutputDirectory="PreserveNewest" Condition="Exists('edgedriver.exe')" />
+    <Content Include="install.bat" CopyToOutputDirectory="PreserveNewest" Condition="Exists('install.bat')" />
+    <Content Include="启动.bat" CopyToOutputDirectory="PreserveNewest" Condition="Exists('启动.bat')" />
+    <Content Include="README.md" CopyToOutputDirectory="PreserveNewest" Condition="Exists('README.md')" />
+  </ItemGroup>
+
+</Project>

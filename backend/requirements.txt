@@ -1,0 +1,10 @@
+selenium==4.31.0
+openai==1.66.5
+loguru==0.7.3
+pydub==0.25.1
+SpeechRecognition==3.14.2
+vosk==0.3.45
+pyyaml==6.0.2
+parsel==1.12.1
+husky_spider_utils==0.1.5
+requests==2.32.3
