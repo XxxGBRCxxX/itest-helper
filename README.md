@@ -14,10 +14,10 @@
 https://github.com/XxxGBRCxxX/itest-helper/raw/main/dist/ItestStudio-2.0.2-win-x64.zip
 ```
 
-[点此直接下载](https://github.com/XxxGBRCxxX/itest-helper/raw/main/dist/ItestStudio-2.0.2-win-x64.zip)（84,426,783 字节 / 80.5 MB，更新于 2026-12-08）—— 也可以在 GitHub 上打开 Release 页 **v2.0.2** 或仓库 dist/ 目录自己取。
+[点此直接下载](https://github.com/XxxGBRCxxX/itest-helper/raw/main/dist/ItestStudio-2.0.2-win-x64.zip)（84,426,823 字节 / 80.5 MB，更新于 2026-12-09）—— 也可以在 GitHub 上打开 Release 页 **v2.0.2** 或仓库 dist/ 目录自己取。
 
 ```
-SHA256  549436754cd6b50e4bc5a48f300bf3a72855ef8fbf76df814b14415a2cf745c5
+SHA256  8c9aae894beaa3e299bb9bf660ea7f42a05fd1f68c8463a7e01630919dba4548
 ```
 
 打不开 GitHub 时把上面的地址套一层镜像：`https://gh-proxy.com/` + 原地址（服务器直出，不经 GitHub）。
