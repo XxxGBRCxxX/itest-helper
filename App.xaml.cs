@@ -1,15 +1,28 @@
 using System;
 using System.IO;
-using System.Threading.Tasks;
+using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
+using ItestStudio.Services;
 
 namespace ItestStudio;
 
 public partial class App : Application
 {
+    [DllImport("kernel32.dll")]
+    private static extern bool AttachConsole(int dwProcessId);
+
     protected override void OnStartup(StartupEventArgs e)
     {
+        if (e.Args.Length > 0 && string.Equals(e.Args[0], "--setup", StringComparison.OrdinalIgnoreCase))
+        {
+            AttachConsole(-1);
+            Environment.ExitCode = RunSetup();
+            Shutdown(Environment.ExitCode);
+            return;
+        }
+
         DispatcherUnhandledException += OnUnhandled;
         AppDomain.CurrentDomain.UnhandledException += (_, args) => LogCrash(args.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, args) =>
@@ -18,6 +31,42 @@ public partial class App : Application
             args.SetObserved();
         };
         base.OnStartup(e);
+    }
+
+    /// <summary>命令行入口：ItestStudio.exe --setup 一条命令装好运行环境（install.bat 也走这里）。</summary>
+    private static int RunSetup()
+    {
+        var backend = AgentBridge.FindBackendDir();
+        var setup = new RuntimeSetup(backend, (msg, _) => Console.WriteLine(msg));
+        try
+        {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+        }
+        catch
+        {
+            // 没有控制台就安静地跳过
+        }
+        try
+        {
+            Console.WriteLine($"后端目录：{backend}");
+            var ready = setup.ReadyPython();
+            if (ready != null)
+            {
+                Console.WriteLine($"运行环境已经就绪：{ready}");
+                return 0;
+            }
+            var python = setup.EnsureAsync(new Progress<string>(Console.WriteLine), CancellationToken.None)
+                .GetAwaiter().GetResult();
+            Console.WriteLine($"完成：{python}");
+            Console.WriteLine("现在可以直接双击 ItestStudio.exe 或 启动.bat。");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"失败：{ex.Message}");
+            LogCrash(ex);
+            return 1;
+        }
     }
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)

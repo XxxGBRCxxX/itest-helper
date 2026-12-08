@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Threading;
 using ItestStudio.Services;
 
 namespace ItestStudio;
@@ -15,6 +16,7 @@ public partial class MainWindow : Window
 {
     private readonly AgentBridge _bridge = new();
     private readonly AppConfig _cfg;
+    private readonly RuntimeSetup _setup;
     private readonly Brush _good = new SolidColorBrush(Color.FromRgb(0x43, 0xD1, 0x9E));
     private readonly Brush _warn = new SolidColorBrush(Color.FromRgb(0xF5, 0xB5, 0x44));
     private readonly Brush _bad = new SolidColorBrush(Color.FromRgb(0xF0, 0x6A, 0x6A));
@@ -31,7 +33,39 @@ public partial class MainWindow : Window
         _bridge.Exited += code => Dispatcher.Invoke(() =>
             AppendLog($"后端进程退出（代码 {code}）", code == 0 ? "muted" : "error"));
         Closing += (_, _) => _bridge.Dispose();
+        _setup = new RuntimeSetup(AgentBridge.FindBackendDir(),
+            (msg, kind) => Dispatcher.Invoke(() => AppendLog(msg, kind)));
         AppendLog("iTEST Studio 2.0 就绪。先填账号与模型 Key，再点「登录」。", "info");
+        Loaded += async (_, _) => await AutoPrepareAsync();
+    }
+
+    /// <summary>启动时静默检查运行环境：缺 Python 或依赖就自己装，装的时候日志有进度。</summary>
+    private async Task AutoPrepareAsync()
+    {
+        var ready = await Task.Run(() => _setup.ReadyPython());
+        if (ready != null)
+        {
+            AppendLog("运行环境就绪", "muted");
+            return;
+        }
+        TxtStatus.Text = "装运行环境…";
+        try
+        {
+            var python = await _setup.EnsureAsync(new Progress<string>(m => AppendLog(m, "muted")),
+                CancellationToken.None);
+            AppendLog($"运行环境就绪：{python}", "success");
+            TxtStatus.Text = "就绪";
+        }
+        catch (RuntimeSetupException ex)
+        {
+            AppendLog(ex.Message, "error");
+            TxtStatus.Text = "环境没装好";
+        }
+        catch (Exception ex)
+        {
+            AppendLog($"装运行环境出错：{ex.Message}", "error");
+            TxtStatus.Text = "环境没装好";
+        }
     }
 
     private void BindConfig()
@@ -73,14 +107,19 @@ public partial class MainWindow : Window
         version = "2.0.0"
     }, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
-    private void EnsureBackend()
+    private async Task EnsureBackendAsync()
     {
         if (_bridge.IsRunning) return;
-        var python = AgentBridge.FindPython();
-        var backend = AgentBridge.FindBackendDir();
-        if (python.EndsWith("python.exe") && !System.IO.File.Exists(python))
-            throw new InvalidOperationException("找不到 Python：请先在 backend 目录建好 .venv 并装依赖（install.bat）。");
-        _bridge.Start(python, backend, ConfigJson(), m => AppendLog(m, "muted"));
+        var python = await Task.Run(() => _setup.ReadyPython());
+        if (python == null)
+        {
+            TxtStatus.Text = "装运行环境…";
+            python = await _setup.EnsureAsync(new Progress<string>(m => AppendLog(m, "muted")),
+                CancellationToken.None);
+            AppendLog("运行环境就绪", "success");
+            TxtStatus.Text = "就绪";
+        }
+        _bridge.Start(python, _setup.BackendDir, ConfigJson(), m => AppendLog(m, "muted"));
     }
 
     // ---------------------------------------------------------------- 事件
@@ -159,7 +198,7 @@ public partial class MainWindow : Window
         }
         await Guard("登录", async () =>
         {
-            EnsureBackend();
+            await EnsureBackendAsync();
             TxtStatus.Text = "登录中…";
             await _bridge.SendAsync("login", new
             {
@@ -177,9 +216,19 @@ public partial class MainWindow : Window
 
     private async void BtnRefresh_Click(object sender, RoutedEventArgs e) => await Guard("刷新列表", LoadPapers);
 
+    private async void BtnSetup_Click(object sender, RoutedEventArgs e) => await Guard("装依赖", async () =>
+    {
+        TxtStatus.Text = "装运行环境…";
+        var python = await _setup.EnsureAsync(new Progress<string>(m => AppendLog(m, "muted")),
+            CancellationToken.None);
+        AppendLog($"运行环境就绪：{python}", "success");
+        TxtStatus.Text = "就绪";
+        if (!_bridge.IsRunning) await EnsureBackendAsync();
+    });
+
     private async Task LoadPapers()
     {
-        EnsureBackend();
+        await EnsureBackendAsync();
         var data = await _bridge.SendAsync("list", null, 180_000);
         var items = new List<PaperItem>();
         if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("papers", out var arr))

@@ -4,45 +4,25 @@ setlocal
 cd /d "%~dp0"
 
 echo ============================================
-echo   iTEST Studio 2.0  -  install backend
+echo   iTEST Studio 2.0  -  自动装运行环境
 echo ============================================
 echo.
 
-where py >nul 2>nul
-if %errorlevel%==0 (
-  set "PY=py -3"
-) else (
-  where python >nul 2>nul
-  if %errorlevel%==0 (
-    set "PY=python"
-  ) else (
-    echo [ERROR] Python 3.10+ not found in PATH.
-    echo Install it from https://www.python.org/downloads/ and tick "Add python.exe to PATH".
-    pause
-    exit /b 1
-  )
+if not exist "ItestStudio.exe" (
+  echo [ERROR] 找不到 ItestStudio.exe，请在发布目录里运行这个脚本。
+  pause
+  exit /b 1
 )
 
-if exist "backend\.venv\Scripts\python.exe" (
-  echo [1/2] venv already exists, skip creating.
-) else (
-  echo [1/2] creating venv at backend\.venv ...
-  %PY% -m venv backend\.venv
-  if errorlevel 1 goto :fail
+ItestStudio.exe --setup
+if errorlevel 1 (
+  echo.
+  echo [ERROR] 没装成功，看上面的原因。也可以手动装 Python 3.10+ 后再跑一次本脚本。
+  pause
+  exit /b 1
 )
-
-echo [2/2] installing dependencies (aliyun mirror) ...
-backend\.venv\Scripts\python.exe -m pip install --upgrade "pip==25.2" -i https://mirrors.aliyun.com/pypi/simple
-backend\.venv\Scripts\python.exe -m pip install --no-cache-dir -r backend\requirements.txt -i https://mirrors.aliyun.com/pypi/simple
-if errorlevel 1 goto :fail
 
 echo.
-echo Done. Double click "启动.bat" or ItestStudio.exe to start.
+echo 完成。双击 ItestStudio.exe 或 启动.bat 即可（以后启动会自动检查，不用再跑这个脚本）。
 pause
 exit /b 0
-
-:fail
-echo.
-echo [ERROR] installation failed. Scroll up for the reason.
-pause
-exit /b 1

@@ -199,6 +199,8 @@
                                         Click="BtnSubmit_Click" Margin="0,0,8,0" IsEnabled="False" />
                                 <Button x:Name="BtnStop" Style="{StaticResource BtnDanger}" Content="停止"
                                         Click="BtnStop_Click" Margin="0,0,8,0" IsEnabled="False" />
+                                <Button x:Name="BtnSetup" Style="{StaticResource BtnGhost}" Content="装依赖"
+                                        Click="BtnSetup_Click" Margin="0,0,8,0" />
                                 <TextBlock x:Name="TxtStatus" Style="{StaticResource Hint}"
                                            VerticalAlignment="Center" Margin="8,0,0,0" Text="就绪" />
                             </StackPanel>
