@@ -86,8 +86,9 @@ public partial class MainWindow : Window
         TxtPaperCount.Text = "还没读取";
     }
 
-    private void CaptureConfig(bool silent = false)
+    private bool CaptureConfig(bool silent = false)
     {
+        var ok = true;
         _cfg.Username = TxtUser.Text.Trim();
         _cfg.Password = PwdPass.Password;
         _cfg.BaseUrl = string.IsNullOrWhiteSpace(TxtBaseUrl.Text) ? "https://api.deepseek.com/v1" : TxtBaseUrl.Text.Trim();
@@ -96,10 +97,13 @@ public partial class MainWindow : Window
         _cfg.AutoSubmit = ChkAutoSubmit.IsChecked == true;
         _cfg.Headless = ChkHeadless.IsChecked == true;
         _cfg.DriverType = RbChrome.IsChecked == true ? "chrome" : "edge";
-        if (!_cfg.Save(out var err))
+        var saved = _cfg.Save(out var err);
+        ok = saved;
+        if (!saved)
             AppendLog($"配置没存下来：{err}", "warning");
         else if (!silent)
             AppendLog("配置已保存", "muted");
+        return ok;
     }
 
     /// <summary>界面/后端自报的版本号：从程序集读，别再写死一份。</summary>
@@ -249,8 +253,8 @@ public partial class MainWindow : Window
 
     private void BtnSave_Click(object sender, RoutedEventArgs e)
     {
-        CaptureConfig();
-        TxtStatus.Text = "配置已保存";
+        // 存不下来就别报"已保存"：AppConfig.Save 会给出原因，CaptureConfig 里已经写进日志了。
+        TxtStatus.Text = CaptureConfig() ? "配置已保存" : "配置没存下来，看下面的日志";
     }
 
     private async Task LoadPapers()
