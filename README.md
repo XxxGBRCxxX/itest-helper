@@ -11,13 +11,13 @@
 成品包直接放在仓库 `dist/` 目录（不进 Git 历史，不用等 Release）：
 
 ```
-https://github.com/XxxGBRCxxX/itest-helper/raw/main/dist/ItestStudio-2.0.0-win-x64.zip
+https://github.com/XxxGBRCxxX/itest-helper/raw/main/dist/ItestStudio-2.0.2-win-x64.zip
 ```
 
-[点此直接下载](https://github.com/XxxGBRCxxX/itest-helper/raw/main/dist/ItestStudio-2.0.0-win-x64.zip)（84,420,309 字节 / 80.5 MB，更新于 2026-12-08）—— 也可以在 GitHub 上打开 Release 页 **v2.0.1** 或仓库 dist/ 目录自己取。
+[点此直接下载](https://github.com/XxxGBRCxxX/itest-helper/raw/main/dist/ItestStudio-2.0.2-win-x64.zip)（84,426,783 字节 / 80.5 MB，更新于 2026-12-08）—— 也可以在 GitHub 上打开 Release 页 **v2.0.2** 或仓库 dist/ 目录自己取。
 
 ```
-SHA256  55378862accd6ab26a1d4758e0ac18cdd447256354ec156bb4a95af4013c9ea4
+SHA256  549436754cd6b50e4bc5a48f300bf3a72855ef8fbf76df814b14415a2cf745c5
 ```
 
 打不开 GitHub 时把上面的地址套一层镜像：`https://gh-proxy.com/` + 原地址（服务器直出，不经 GitHub）。
@@ -77,7 +77,7 @@ Tkinter 轻量版与深色 WPF 版 Studio 共用同一套 Python 后端，界面
 
 API Key 用 Windows DPAPI 加密后存到用户目录，配置文件里不留明文，换机即失效。
 
-### 9. 界面与配置
+### 10. 界面与配置
 
 账号、浏览器（Edge / Chrome / 无头）、模型接口与 Key、是否自动交卷都在一个窗口里改，改完即存；API Key 用 DPAPI 按当前 Windows 账户加密，换账户读不出来。
 
@@ -152,6 +152,15 @@ docs/screenshots/        界面截图
 > 开发方式是 Vibe Coding：人定流程与验收标准、盯着真实报错改，AI 承担具体代码与排查。这一版从 Tkinter 迁到 WPF 的过程中，界面骨架、DPAPI 封装、stdio 协议都是让模型先写、人再按实机行为一条条纠。
 
 ## 更新日志
+
+### 2.0.2 · 修复版（2026-12-08）
+
+- 装环境不再死循环：依赖清单砍到 7 个真需要的包，删掉没人 import 的 SpeechRecognition（Python 3.13 上它会拖进 standard-aifc→standard-chunk，装到第 52 个包必挂）、pydub、pyyaml
+- 不再卡在 PEP 517 隔离构建：先装 setuptools/wheel，再用 --no-build-isolation 装依赖，只有源码包的 srt 也几秒编完；本机实测 198 秒装完 45 个包（原来十几分钟不动）
+- 每个源 20 分钟超时、真错误当场上屏；失败记到 setup-fail.txt，10 分钟内不再自动重装，点「装依赖」可以强制再来一次
+- 配置保存不再崩：整段 try、先写临时文件再换名；密码用 DPAPI 存 password.bin，settings.json 里不留明文
+- 新增「保存配置」按钮，关窗也会自动保存；支持 ITEST_HOME 指定配置目录
+- 界面自报版本改成从程序集读，2.0.2 不再和发布号对不上
 
 ### 2.0.0 · 修复版（2026-12-08）
 
