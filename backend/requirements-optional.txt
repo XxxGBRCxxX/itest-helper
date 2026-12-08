@@ -1,0 +1,4 @@
+# 可选依赖：装不上不影响使用（听力转写会退回 vosk）。
+# faster-whisper 的轮子体积大、依赖 ctranslate2，某些镜像/老 CPU 上会失败，
+# 所以单独一份、失败只记一条提示，绝不拖垮整轮安装。
+faster-whisper>=1.0.0

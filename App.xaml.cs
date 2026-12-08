@@ -18,8 +18,10 @@ public partial class App : Application
         if (e.Args.Length > 0 && string.Equals(e.Args[0], "--setup", StringComparison.OrdinalIgnoreCase))
         {
             AttachConsole(-1);
-            Environment.ExitCode = RunSetup();
-            Shutdown(Environment.ExitCode);
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;   // 命令行模式不建主窗口
+            var code = RunSetup();
+            Environment.ExitCode = code;
+            Shutdown(code);
             return;
         }
 
@@ -31,6 +33,9 @@ public partial class App : Application
             args.SetObserved();
         };
         base.OnStartup(e);
+        // 主窗口自己建（App.xaml 里已去掉 StartupUri，--setup 模式才不会有窗口）
+        MainWindow = new MainWindow();
+        MainWindow.Show();
     }
 
     /// <summary>命令行入口：ItestStudio.exe --setup 一条命令装好运行环境（install.bat 也走这里）。</summary>
@@ -40,7 +45,10 @@ public partial class App : Application
         var setup = new RuntimeSetup(backend, (msg, _) => Console.WriteLine(msg));
         try
         {
-            Console.OutputEncoding = System.Text.Encoding.UTF8;
+            // 只有重定向（写日志文件 / 管道）时才换成 UTF-8：直接跑在 cmd 里就用系统的 GBK，
+            // 硬改 UTF-8 反而会让 cmd 里全是乱码。
+            if (Console.IsOutputRedirected)
+                Console.OutputEncoding = new System.Text.UTF8Encoding(false);
         }
         catch
         {
@@ -55,7 +63,7 @@ public partial class App : Application
                 Console.WriteLine($"运行环境已经就绪：{ready}");
                 return 0;
             }
-            var python = setup.EnsureAsync(new Progress<string>(Console.WriteLine), CancellationToken.None)
+            var python = setup.EnsureAsync(new DirectProgress(Console.WriteLine), CancellationToken.None)
                 .GetAwaiter().GetResult();
             Console.WriteLine($"完成：{python}");
             Console.WriteLine("现在可以直接双击 ItestStudio.exe 或 启动.bat。");

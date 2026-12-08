@@ -32,7 +32,11 @@ public partial class MainWindow : Window
         _bridge.AgentEvent += OnAgentEvent;
         _bridge.Exited += code => Dispatcher.Invoke(() =>
             AppendLog($"后端进程退出（代码 {code}）", code == 0 ? "muted" : "error"));
-        Closing += (_, _) => _bridge.Dispose();
+        Closing += (_, _) =>
+        {
+            CaptureConfig(silent: true);   // 改完直接关窗口也不丢
+            _bridge.Dispose();
+        };
         _setup = new RuntimeSetup(AgentBridge.FindBackendDir(),
             (msg, kind) => Dispatcher.Invoke(() => AppendLog(msg, kind)));
         AppendLog("iTEST Studio 2.0 就绪。先填账号与模型 Key，再点「登录」。", "info");
@@ -82,7 +86,7 @@ public partial class MainWindow : Window
         TxtPaperCount.Text = "还没读取";
     }
 
-    private void CaptureConfig()
+    private void CaptureConfig(bool silent = false)
     {
         _cfg.Username = TxtUser.Text.Trim();
         _cfg.Password = PwdPass.Password;
@@ -92,8 +96,17 @@ public partial class MainWindow : Window
         _cfg.AutoSubmit = ChkAutoSubmit.IsChecked == true;
         _cfg.Headless = ChkHeadless.IsChecked == true;
         _cfg.DriverType = RbChrome.IsChecked == true ? "chrome" : "edge";
-        _cfg.Save();
+        if (!_cfg.Save(out var err))
+            AppendLog($"配置没存下来：{err}", "warning");
+        else if (!silent)
+            AppendLog("配置已保存", "muted");
     }
+
+    /// <summary>界面/后端自报的版本号：从程序集读，别再写死一份。</summary>
+    private static string AppVersion =>
+        typeof(MainWindow).Assembly.GetName().Version is { } v
+            ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}"
+            : "2.0.0";
 
     private string ConfigJson() => JsonSerializer.Serialize(new
     {
@@ -104,7 +117,7 @@ public partial class MainWindow : Window
         base_url = _cfg.BaseUrl,
         driver_type = _cfg.DriverType,
         headless = _cfg.Headless,
-        version = "2.0.0"
+        version = AppVersion
     }, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
     private async Task EnsureBackendAsync()
@@ -114,8 +127,16 @@ public partial class MainWindow : Window
         if (python == null)
         {
             TxtStatus.Text = "装运行环境…";
-            python = await _setup.EnsureAsync(new Progress<string>(m => AppendLog(m, "muted")),
-                CancellationToken.None);
+            try
+            {
+                python = await _setup.EnsureAsync(new Progress<string>(m => AppendLog(m, "muted")),
+                    CancellationToken.None);
+            }
+            catch (RuntimeSetupException ex)
+            {
+                TxtStatus.Text = "环境没装好";
+                throw new InvalidOperationException(ex.Message, ex);
+            }
             AppendLog("运行环境就绪", "success");
             TxtStatus.Text = "就绪";
         }
@@ -220,11 +241,17 @@ public partial class MainWindow : Window
     {
         TxtStatus.Text = "装运行环境…";
         var python = await _setup.EnsureAsync(new Progress<string>(m => AppendLog(m, "muted")),
-            CancellationToken.None);
+            CancellationToken.None, force: true);
         AppendLog($"运行环境就绪：{python}", "success");
         TxtStatus.Text = "就绪";
         if (!_bridge.IsRunning) await EnsureBackendAsync();
     });
+
+    private void BtnSave_Click(object sender, RoutedEventArgs e)
+    {
+        CaptureConfig();
+        TxtStatus.Text = "配置已保存";
+    }
 
     private async Task LoadPapers()
     {

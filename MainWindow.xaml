@@ -1,4 +1,4 @@
-<Window x:Class="ItestStudio.MainWindow"
+﻿<Window x:Class="ItestStudio.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
@@ -201,6 +201,8 @@
                                         Click="BtnStop_Click" Margin="0,0,8,0" IsEnabled="False" />
                                 <Button x:Name="BtnSetup" Style="{StaticResource BtnGhost}" Content="装依赖"
                                         Click="BtnSetup_Click" Margin="0,0,8,0" />
+                                <Button x:Name="BtnSave" Style="{StaticResource BtnGhost}" Content="保存配置"
+                                        Click="BtnSave_Click" Margin="0,0,8,0" />
                                 <TextBlock x:Name="TxtStatus" Style="{StaticResource Hint}"
                                            VerticalAlignment="Center" Margin="8,0,0,0" Text="就绪" />
                             </StackPanel>

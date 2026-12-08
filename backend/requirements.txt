@@ -1,10 +1,17 @@
+# 核心依赖：缺一个后端就跑不起来。
+# 只留 backend/*.py 真正 import 的包。
+#   openai                → ai.py    调 model
+#   parsel                → core.py  解析页面
+#   vosk                  → audio.py 听力转写（faster-whisper 装不上时的兜底）
+#   husky_spider_utils    → selen.py 起 Edge/Chrome 会话（会顺带装 selenium）
+#   selenium / requests / loguru → husky_spider_utils 的运行时依赖，显式钉版本
+# 已经删掉：SpeechRecognition（Python 3.13 上会拖进 standard-aifc→standard-chunk，
+# 那个轮子经常装不上，就是"装到第 52 个包卡死"的真凶；后端一行都没 import 它）、
+# pydub / pyyaml（同样没人 import，音频解码直接走 ffmpeg 子进程）。
 selenium==4.31.0
 openai==1.66.5
-loguru==0.7.3
-pydub==0.25.1
-SpeechRecognition==3.14.2
-vosk==0.3.45
-pyyaml==6.0.2
 parsel==1.12.1
+vosk==0.3.45
 husky_spider_utils==0.1.5
 requests==2.32.3
+loguru==0.7.3
