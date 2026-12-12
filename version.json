@@ -1,0 +1,9 @@
+{
+  "name": "itest-helper",
+  "version": "2.0.2",
+  "label": "v2.0.2",
+  "dist": {
+    "file": "dist/ItestStudio-2.0.2-win-x64.zip",
+    "bytes": 84426823
+  }
+}
