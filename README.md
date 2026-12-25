@@ -4,9 +4,9 @@
 
 > 本项目已转为闭源分发，仓库仅保留下载链接与使用说明。
 
-## 下载最新版（2.2.1）
+## 下载（最新版直链）最新版（2.2.1）
 
-- [ItestStudio-2.2.1-win-x64.zip](https://github.com/XxxGBRCxxX/itest-helper/releases/download/v2.2.1/ItestStudio-2.2.1-win-x64.zip)
+- [ItestStudio-2.2.1-win-x64.zip](https://github.com/XxxGBRCxxX/itest-helper/raw/main/versions/ItestStudio-2.2.1-win-x64.zip)
 - 大小：84376174 字节（约 80.5 MB）
 - SHA-256：`6dbf2dd8b98ab419a62f7aeeecc29b4a650e0a5d895290c153d2922392dc0c15`
 
